@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+  <title>Lacak Pesanan — NODAKILL</title>
+  <link rel="icon" href="./favicon.png?v=2" />
+  <link rel="apple-touch-icon" href="./favicon.png?v=2" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { background: #F6F5F2; font-family: system-ui, -apple-system, sans-serif; }
+    .compare-wrap { position: relative; overflow: hidden; user-select: none; touch-action: none; }
+    .compare-after { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .compare-before { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; clip-path: inset(0 50% 0 0); }
+    .compare-handle { position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; background: #fff; box-shadow: 0 0 8px rgba(0,0,0,.4); pointer-events: none; }
+    .compare-knob { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 34px; height: 34px; border-radius: 9999px; background: #111; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; box-shadow: 0 4px 12px rgba(0,0,0,.25); }
+  </style>
+</head>
+<body class="text-neutral-900 min-h-screen">
+  <div class="max-w-md mx-auto px-4 py-6 pb-12">
+    <!-- Header -->
+    <div class="flex items-center justify-between mb-6">
+      <div>
+        <h1 class="text-xl font-extrabold tracking-tight" id="brandName">NODAKILL</h1>
+        <p class="text-xs text-neutral-500">Shoe Care &amp; Treatment · Lacak Pesanan</p>
+      </div>
+      <button id="btnCariUlang" onclick="showSearch()" class="hidden text-xs font-semibold px-3 py-1.5 rounded-full bg-white border border-neutral-200 hover:bg-neutral-50">
+        Cari Order Lain
+      </button>
+    </div>
+
+    <!-- Form Pencarian Manual -->
+    <section id="viewSearch" class="bg-white rounded-2xl p-5 shadow-sm border border-neutral-200/70">
+      <h2 class="text-base font-bold mb-1">Cek Status Sepatu Kamu</h2>
+      <p class="text-xs text-neutral-500 mb-4">Masukkan ID Order dan 4 digit Kode Lacak yang tertera di nota WhatsApp.</p>
+      <form onsubmit="handleSearchSubmit(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-neutral-700 mb-1">ID Order</label>
+          <input id="inputId" type="text" placeholder="Contoh: NK-202612-001" required
+                 class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 text-sm uppercase focus:outline-none focus:ring-2 focus:ring-neutral-900" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-neutral-700 mb-1">Kode Lacak / Ambil (4 Digit)</label>
+          <input id="inputCode" type="tel" maxlength="4" placeholder="4821" required
+                 class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 text-sm tracking-widest font-mono focus:outline-none focus:ring-2 focus:ring-neutral-900" />
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-neutral-900 text-white text-sm font-bold hover:bg-neutral-800 transition">
+          Lacak Pesanan
+        </button>
+      </form>
+      <p id="searchError" class="hidden mt-3 text-xs text-red-600 bg-red-50 border border-red-100 rounded-lg p-2.5"></p>
+    </section>
+
+    <!-- Loading -->
+    <section id="viewLoading" class="hidden bg-white rounded-2xl p-8 text-center shadow-sm border border-neutral-200/70">
+      <div class="w-7 h-7 border-2 border-neutral-900 border-t-transparent rounded-full animate-spin mx-auto mb-3"></div>
+      <p class="text-sm font-medium text-neutral-600">Memuat status pesanan...</p>
+    </section>
+
+    <!-- Detail Order -->
+    <section id="viewDetail" class="hidden space-y-4">
+      <!-- Ringkasan & Status -->
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-neutral-200/70">
+        <div class="flex items-start justify-between gap-3 mb-4">
+          <div>
+            <p class="text-[11px] font-semibold text-neutral-400 uppercase tracking-wider" id="dOrderId"></p>
+            <h2 class="text-lg font-extrabold" id="dNama"></h2>
+            <p class="text-xs text-neutral-500 mt-0.5">Masuk: <span id="dMasuk"></span></p>
+          </div>
+          <span id="dStatusBadge" class="shrink-0 text-xs font-bold px-3 py-1 rounded-full bg-neutral-900 text-white"></span>
+        </div>
+
+        <!-- Timeline -->
+        <div id="dTimeline" class="space-y-2.5 pt-3 border-t border-neutral-100"></div>
+
+        <p class="text-xs text-neutral-500 mt-4 pt-3 border-t border-neutral-100">
+          Estimasi selesai: <span class="font-semibold text-neutral-800" id="dEstimasi"></span>
+        </p>
+      </div>
+
+      <!-- Kode Ambil 4 Digit -->
+      <div class="bg-neutral-900 text-white rounded-2xl p-5 text-center shadow-sm">
+        <p class="text-[11px] uppercase tracking-widest text-neutral-400 mb-1">Kode Lacak / Ambil</p>
+        <p id="dKodeAmbil" class="text-3xl font-black tracking-[0.35em] pl-[0.35em] font-mono"></p>
+        <p class="text-[11px] text-neutral-400 mt-2">Tunjukkan kode ini saat pengambilan sepatu (atau sebutkan jika menitip kurir).</p>
+      </div>
+
+      <!-- Foto Before & After -->
+      <div id="cardFoto" class="hidden bg-white rounded-2xl p-5 shadow-sm border border-neutral-200/70">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm font-bold">Dokumentasi Sepatu</h3>
+          <div id="fotoSwitch" class="hidden flex bg-neutral-100 p-0.5 rounded-lg text-[11px] font-semibold">
+            <button onclick="setFotoMode('slider')" id="btnModeSlider" class="px-2.5 py-1 rounded-md bg-white shadow-sm">Geser</button>
+            <button onclick="setFotoMode('side')" id="btnModeSide" class="px-2.5 py-1 rounded-md text-neutral-500">Berdampingan</button>
+          </div>
+        </div>
+        <div id="fotoContainer"></div>
+      </div>
+
+      <!-- Daftar Item & Tagihan -->
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-neutral-200/70">
+        <h3 class="text-sm font-bold mb-3">Rincian Layanan</h3>
+        <div id="dItems" class="space-y-2 mb-4"></div>
+        <div class="pt-3 border-t border-neutral-100 space-y-1.5 text-xs">
+          <div class="flex justify-between"><span class="text-neutral-500">Total Tagihan</span><span class="font-bold" id="dTotal"></span></div>
+          <div class="flex justify-between"><span class="text-neutral-500">Sudah Dibayar</span><span class="font-semibold text-emerald-700" id="dBayar"></span></div>
+          <div class="flex justify-between text-sm pt-1.5 border-t border-dashed border-neutral-200">
+            <span class="font-bold">Sisa Tagihan</span>
+            <span class="font-extrabold" id="dSisa"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tips Perawatan -->
+      <div id="cardTips" class="hidden bg-white rounded-2xl p-5 shadow-sm border border-neutral-200/70">
+        <h3 class="text-sm font-bold mb-3">Tips Perawatan</h3>
+        <div id="dTips" class="space-y-2.5"></div>
+      </div>
+
+      <!-- WA Admin -->
+      <a id="btnWaAdmin" href="#" target="_blank" rel="noopener"
+         class="flex items-center justify-center gap-2 w-full py-3.5 rounded-2xl bg-emerald-600 text-white text-sm font-bold hover:bg-emerald-700 transition shadow-sm">
+        Tanya Admin via WhatsApp
+      </a>
+    </section>
+  </div>
+
+  <script>
+    // GANTI dengan URL /exec hasil deploy terbaru Kode.gs kamu:
+    const API_URL = 'GANTI_DENGAN_URL_EXEC_APPS_SCRIPT_KAMU';
+
+    let currentFoto = { before: '', after: '', beforeFb: '', afterFb: '' };
+    let fotoMode = 'slider';
+
+    const rp = (n) => 'Rp' + Math.round(Number(n || 0)).toLocaleString('id-ID');
+
+    function showOnly(id) {
+      ['viewSearch', 'viewLoading', 'viewDetail'].forEach(v => {
+        document.getElementById(v).classList.toggle('hidden', v !== id);
+      });
+      document.getElementById('btnCariUlang').classList.toggle('hidden', id !== 'viewDetail');
+    }
+
+    function showSearch(errMsg) {
+      showOnly('viewSearch');
+      const el = document.getElementById('searchError');
+      if (errMsg) {
+        el.textContent = errMsg;
+        el.classList.remove('hidden');
+      } else {
+        el.classList.add('hidden');
+      }
+    }
+
+    function handleSearchSubmit(e) {
+      e.preventDefault();
+      const id = document.getElementById('inputId').value.trim().toUpperCase();
+      const code = document.getElementById('inputCode').value.trim();
+      if (!id || !code) return;
+      const newUrl = `${location.pathname}?id=${encodeURIComponent(id)}&code=${encodeURIComponent(code)}`;
+      history.replaceState(null, '', newUrl);
+      fetchOrder(id, code);
+    }
+
+    async function fetchOrder(id, code) {
+      showOnly('viewLoading');
+      try {
+        const url = `${API_URL}?action=track&id=${encodeURIComponent(id)}&code=${encodeURIComponent(code)}`;
+        const res = await fetch(url);
+        const data = await res.json();
+        if (!data || !data.ok) {
+          showSearch((data && data.message) || 'Order tidak ditemukan atau Kode Lacak tidak cocok.');
+          return;
+        }
+        renderOrder(data);
+        showOnly('viewDetail');
+      } catch (err) {
+        showSearch('Gagal terhubung ke server. Pastikan koneksi internet aktif dan coba lagi.');
+      }
+    }
+
+    function renderOrder(data) {
+      const { usaha, order, items, tips } = data;
+      document.getElementById('brandName').textContent = usaha.nama || 'NODAKILL';
+      document.getElementById('dOrderId').textContent = order.idOrder;
+      document.getElementById('dNama').textContent = order.nama;
+      document.getElementById('dMasuk').textContent = order.tanggalMasuk || '-';
+      document.getElementById('dEstimasi').textContent = order.estimasiSelesai || '-';
+      document.getElementById('dStatusBadge').textContent = order.statusOrder;
+      document.getElementById('dKodeAmbil').textContent = order.kodeAmbil || '----';
+
+      // Timeline
+      const steps = order.progressSteps || ['Antre', 'Proses Cuci', 'Pengeringan', 'QC & Packing', 'Siap Ambil', 'Selesai'];
+      const curIdx = steps.findIndex(s => s.toLowerCase() === String(order.statusOrder).toLowerCase());
+      document.getElementById('dTimeline').innerHTML = steps.map((s, i) => {
+        const done = i <= curIdx;
+        const active = i === curIdx;
+        return `
+          <div class="flex items-center gap-3">
+            <span class="w-2.5 h-2.5 rounded-full shrink-0 ${active ? 'bg-neutral-900 ring-4 ring-neutral-200' : (done ? 'bg-emerald-500' : 'bg-neutral-200')}"></span>
+            <span class="text-xs ${active ? 'font-extrabold text-neutral-900' : (done ? 'font-semibold text-neutral-700' : 'text-neutral-400')}">${s}</span>
+          </div>`;
+      }).join('');
+
+      // Foto Before/After
+      currentFoto = {
+        before: order.fotoBeforeUrl,
+        after: order.fotoAfterUrl,
+        beforeFb: order.fotoBeforeFallback,
+        afterFb: order.fotoAfterFallback
+      };
+      const hasFoto = Boolean(currentFoto.before || currentFoto.after);
+      document.getElementById('cardFoto').classList.toggle('hidden', !hasFoto);
+      document.getElementById('fotoSwitch').classList.toggle('hidden', !(currentFoto.before && currentFoto.after));
+      if (hasFoto) renderFotos();
+
+      // Items
+      document.getElementById('dItems').innerHTML = (items || []).map(it => `
+        <div class="flex items-start justify-between gap-2 text-xs bg-neutral-50 rounded-xl p-2.5 border border-neutral-100">
+          <div>
+            <p class="font-bold text-neutral-800">${it.layanan} (x${it.qty})</p>
+            <p class="text-[11px] text-neutral-500">${[it.merkSepatu, it.warnaUkuran].filter(Boolean).join(' · ') || '—'}</p>
+          </div>
+          <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white border border-neutral-200">${it.statusItem}</span>
+        </div>`).join('') || '<p class="text-xs text-neutral-400">Tidak ada rincian item.</p>';
+
+      document.getElementById('dTotal').textContent = rp(order.grandTotal);
+      document.getElementById('dBayar').textContent = `${rp(order.totalBayar)} (${order.statusBayar || '-'})`;
+      document.getElementById('dSisa').textContent = rp(order.sisaTagihan);
+
+      // Tips
+      const hasTips = Array.isArray(tips) && tips.length > 0;
+      document.getElementById('cardTips').classList.toggle('hidden', !hasTips);
+      if (hasTips) {
+        document.getElementById('dTips').innerHTML = tips.map(t => `
+          <div class="bg-neutral-50 rounded-xl p-3 border border-neutral-100">
+            <p class="text-xs font-bold text-neutral-800 mb-0.5">${t.judul}</p>
+            <p class="text-[11px] text-neutral-600 leading-relaxed">${t.isi}</p>
+          </div>`).join('');
+      }
+
+      // WA Admin
+      const waMsg = `Halo Admin ${usaha.nama || 'NODAKILL'}, saya ingin menanyakan pesanan ${order.idOrder} (Kode: ${order.kodeAmbil}).`;
+      const waBtn = document.getElementById('btnWaAdmin');
+      if (usaha.waAdmin) {
+        waBtn.href = `https://wa.me/${usaha.waAdmin}?text=${encodeURIComponent(waMsg)}`;
+        waBtn.classList.remove('hidden');
+      } else {
+        waBtn.classList.add('hidden');
+      }
+    }
+
+    function setFotoMode(mode) {
+      fotoMode = mode;
+      document.getElementById('btnModeSlider').className = mode === 'slider' ? 'px-2.5 py-1 rounded-md bg-white shadow-sm' : 'px-2.5 py-1 rounded-md text-neutral-500';
+      document.getElementById('btnModeSide').className = mode === 'side' ? 'px-2.5 py-1 rounded-md bg-white shadow-sm' : 'px-2.5 py-1 rounded-md text-neutral-500';
+      renderFotos();
+    }
+
+    function renderFotos() {
+      const box = document.getElementById('fotoContainer');
+      const { before, after, beforeFb, afterFb } = currentFoto;
+      if (before && after && fotoMode === 'slider') {
+        box.innerHTML = `
+          <div id="cmpBox" class="compare-wrap aspect-[4/3] rounded-xl bg-neutral-100">
+            <img src="${after}" onerror="this.src='${afterFb}'" class="compare-after" alt="After" />
+            <img id="cmpBefore" src="${before}" onerror="this.src='${beforeFb}'" class="compare-before" alt="Before" />
+            <div id="cmpHandle" class="compare-handle"><div class="compare-knob">↔</div></div>
+            <span class="absolute top-2 left-2 text-[10px] font-bold bg-black/60 text-white px-2 py-0.5 rounded">BEFORE</span>
+            <span class="absolute top-2 right-2 text-[10px] font-bold bg-emerald-600/85 text-white px-2 py-0.5 rounded">AFTER</span>
+          </div>`;
+        const cmp = document.getElementById('cmpBox');
+        const update = (clientX) => {
+          const rect = cmp.getBoundingClientRect();
+          const pct = Math.max(0, Math.min(100, ((clientX - rect.left) / rect.width) * 100));
+          document.getElementById('cmpBefore').style.clipPath = `inset(0 ${100 - pct}% 0 0)`;
+          document.getElementById('cmpHandle').style.left = pct + '%';
+        };
+        let drag = false;
+        cmp.addEventListener('pointerdown', (e) => { drag = true; cmp.setPointerCapture(e.pointerId); update(e.clientX); });
+        cmp.addEventListener('pointermove', (e) => { if (drag) update(e.clientX); });
+        cmp.addEventListener('pointerup', () => drag = false);
+      } else {
+        box.innerHTML = `
+          <div class="grid ${before && after ? 'grid-cols-2' : 'grid-cols-1'} gap-2">
+            ${before ? `<div class="relative"><img src="${before}" onerror="this.src='${beforeFb}'" class="w-full aspect-[4/3] object-cover rounded-xl bg-neutral-100" /><span class="absolute top-1.5 left-1.5 text-[10px] font-bold bg-black/60 text-white px-1.5 py-0.5 rounded">BEFORE</span></div>` : ''}
+            ${after ? `<div class="relative"><img src="${after}" onerror="this.src='${afterFb}'" class="w-full aspect-[4/3] object-cover rounded-xl bg-neutral-100" /><span class="absolute top-1.5 right-1.5 text-[10px] font-bold bg-emerald-600/85 text-white px-1.5 py-0.5 rounded">AFTER</span></div>` : ''}
+          </div>`;
+      }
+    }
+
+    // Auto-load dari Magic Link ?id=...&code=...
+    window.addEventListener('DOMContentLoaded', () => {
+      const p = new URLSearchParams(location.search);
+      const id = p.get('id');
+      const code = p.get('code');
+      if (id && code) {
+        fetchOrder(id, code);
+      } else {
+        showSearch();
+      }
+    });
+  </script>
+</body>
+</html>
