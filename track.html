@@ -82,7 +82,7 @@
       <div class="bg-neutral-900 text-white rounded-2xl p-5 text-center shadow-sm">
         <p class="text-[11px] uppercase tracking-widest text-neutral-400 mb-1">Kode Lacak / Ambil</p>
         <p id="dKodeAmbil" class="text-3xl font-black tracking-[0.35em] pl-[0.35em] font-mono"></p>
-        <p class="text-[11px] text-neutral-400 mt-2">Tunjukkan kode ini saat pengambilan sepatu (atau sebutkan jika menitip kurir).</p>
+        <p class="text-[11px] text-neutral-400 mt-2">Kode verifikasi pengambilan sepatu. Sebutkan ke kasir saat ambil.</p>
       </div>
 
       <!-- Foto Before & After -->
@@ -263,8 +263,8 @@
       if (before && after && fotoMode === 'slider') {
         box.innerHTML = `
           <div id="cmpBox" class="compare-wrap aspect-[4/3] rounded-xl bg-neutral-100">
-            <img src="${after}" onerror="this.src='${afterFb}'" class="compare-after" alt="After" />
-            <img id="cmpBefore" src="${before}" onerror="this.src='${beforeFb}'" class="compare-before" alt="Before" />
+            <img src="${after}" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='${afterFb}'" class="compare-after" alt="After" />
+            <img id="cmpBefore" src="${before}" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='${beforeFb}'" class="compare-before" alt="Before" />
             <div id="cmpHandle" class="compare-handle"><div class="compare-knob">↔</div></div>
             <span class="absolute top-2 left-2 text-[10px] font-bold bg-black/60 text-white px-2 py-0.5 rounded">BEFORE</span>
             <span class="absolute top-2 right-2 text-[10px] font-bold bg-emerald-600/85 text-white px-2 py-0.5 rounded">AFTER</span>
@@ -278,13 +278,13 @@
         };
         let drag = false;
         cmp.addEventListener('pointerdown', (e) => { drag = true; cmp.setPointerCapture(e.pointerId); update(e.clientX); });
-        cmp.addEventListener('pointermove', (e) => { if (drag) update(e.clientX); });
+        cmp.addEventListener('pointermove', (e) => { if (drag) update(e.pointerX ?? e.clientX); });
         cmp.addEventListener('pointerup', () => drag = false);
       } else {
         box.innerHTML = `
           <div class="grid ${before && after ? 'grid-cols-2' : 'grid-cols-1'} gap-2">
-            ${before ? `<div class="relative"><img src="${before}" onerror="this.src='${beforeFb}'" class="w-full aspect-[4/3] object-cover rounded-xl bg-neutral-100" /><span class="absolute top-1.5 left-1.5 text-[10px] font-bold bg-black/60 text-white px-1.5 py-0.5 rounded">BEFORE</span></div>` : ''}
-            ${after ? `<div class="relative"><img src="${after}" onerror="this.src='${afterFb}'" class="w-full aspect-[4/3] object-cover rounded-xl bg-neutral-100" /><span class="absolute top-1.5 right-1.5 text-[10px] font-bold bg-emerald-600/85 text-white px-1.5 py-0.5 rounded">AFTER</span></div>` : ''}
+            ${before ? `<div class="relative"><img src="${before}" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='${beforeFb}'" class="w-full aspect-[4/3] object-cover rounded-xl bg-neutral-100" /><span class="absolute top-1.5 left-1.5 text-[10px] font-bold bg-black/60 text-white px-1.5 py-0.5 rounded">BEFORE</span></div>` : ''}
+            ${after ? `<div class="relative"><img src="${after}" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='${afterFb}'" class="w-full aspect-[4/3] object-cover rounded-xl bg-neutral-100" /><span class="absolute top-1.5 right-1.5 text-[10px] font-bold bg-emerald-600/85 text-white px-1.5 py-0.5 rounded">AFTER</span></div>` : ''}
           </div>`;
       }
     }
